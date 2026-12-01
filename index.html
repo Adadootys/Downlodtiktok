@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>TikTok Video Downloader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f4f6; --surface:#ffffff; --surface2:#ececf1; --text:#0f0f12; --muted:#5c5c66;
+    --line:#e2e2ea; --pink:#fe2c55; --pink-dark:#e01e44; --cyan:#0fb5ae; --cyan-soft:#e0f7f5;
+    --pink-soft:#ffeef2; --ok:#0a7d4f; --ok-bg:#e6f6ee; --err:#b42318; --err-bg:#fdecea;
+    --shadow:0 10px 30px rgba(15,15,18,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b0b0e; --surface:#17171c; --surface2:#22222a; --text:#f5f5f7; --muted:#a7a7b3;
+      --line:#2c2c36; --pink-soft:#2b1420; --cyan-soft:#0e2a29; --ok-bg:#0f2a1e; --err-bg:#2e1512;
+      --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:"Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+  a{color:inherit}
+  .wrap{max-width:680px;margin:0 auto;padding:20px 16px 48px}
+
+  /* Hero */
+  .hero{background:#0b0b0e;color:#fff;border-radius:20px;padding:28px 22px 24px;position:relative;overflow:hidden}
+  .hero::before{content:"";position:absolute;right:-30px;top:-30px;width:150px;height:150px;border-radius:50%;background:var(--cyan);opacity:.18}
+  .hero::after{content:"";position:absolute;right:36px;bottom:-56px;width:130px;height:130px;border-radius:50%;background:var(--pink);opacity:.22}
+  .hero h1{font-size:30px;line-height:1.15;margin:0 0 8px;font-weight:800;letter-spacing:-.02em;position:relative;z-index:1}
+  .hero h1 .a{color:#25f4ee}.hero h1 .b{color:#fe2c55}
+  .hero p{margin:0;color:#cfcfd8;font-size:15px;max-width:46ch;position:relative;z-index:1}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;position:relative;z-index:1}
+  .badge{font-size:12.5px;font-weight:700;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);padding:7px 11px;border-radius:999px}
+
+  /* Card */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:18px;margin-top:16px}
+  label.flabel{display:block;font-weight:800;font-size:14px;margin-bottom:8px}
+  .inputrow{display:flex;gap:8px}
+  .inputrow input{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;padding:13px 14px;font-size:15px;font-family:inherit;min-height:52px}
+  .inputrow input:focus{outline:2px solid var(--cyan);outline-offset:1px;border-color:transparent}
+  .btn{appearance:none;border:0;cursor:pointer;font-family:inherit;font-weight:800;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center}
+  .btn-paste{background:var(--surface2);color:var(--text);padding:0 16px;min-height:52px;font-size:14px;white-space:nowrap}
+  .btn-main{background:var(--pink);color:#fff;width:100%;min-height:56px;font-size:17px;margin-top:12px;box-shadow:0 8px 20px rgba(254,44,85,.28)}
+  .btn-main:active{background:var(--pink-dark)}
+  .btn-main:disabled{opacity:.6;cursor:wait}
+  .hint{font-size:13px;color:var(--muted);margin:10px 2px 0}
+  .examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{border:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:12.5px;font-weight:700;border-radius:999px;padding:8px 12px;cursor:pointer;min-height:36px;font-family:inherit}
+  .chip:active{border-color:var(--pink);color:var(--pink)}
+
+  /* Status */
+  .status{display:none;margin-top:16px;border-radius:14px;padding:14px 16px;font-size:14.5px;font-weight:600}
+  .status.show{display:flex;gap:10px;align-items:flex-start}
+  .status.err{background:var(--err-bg);color:var(--err)}
+  .status.info{background:var(--cyan-soft);color:var(--text)}
+  .spinner{width:20px;height:20px;flex:0 0 20px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--pink);animation:spin .7s linear infinite;margin-top:1px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){.spinner{animation:none}}
+
+  /* Result */
+  #result{display:none}
+  #result.show{display:block}
+  .author{display:flex;gap:12px;align-items:center}
+  .author img{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--surface2);flex:0 0 48px}
+  .author .name{font-weight:800;font-size:15.5px;line-height:1.25;word-break:break-word}
+  .author .uname{color:var(--muted);font-size:13.5px}
+  .vtitle{font-size:15px;margin:12px 0 0;white-space:pre-wrap;word-break:break-word}
+  .player{margin-top:14px;background:#000;border-radius:14px;overflow:hidden}
+  .player video{width:100%;max-height:480px;display:block;background:#000}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+  .stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
+  .stat b{display:block;font-size:15px}
+  .stat span{font-size:11.5px;color:var(--muted);font-weight:700}
+  .dl-list{display:grid;gap:10px;margin-top:16px}
+  .dl{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 14px;border-radius:14px;text-align:left;font-size:15px}
+  .dl .ic{width:38px;height:38px;flex:0 0 38px;border-radius:10px;display:grid;place-items:center}
+  .dl .t{flex:1;min-width:0}
+  .dl .t small{display:block;font-weight:600;font-size:12.5px;opacity:.75}
+  .dl-hd{background:var(--pink);color:#fff}
+  .dl-nowm{background:#111116;color:#fff}
+  @media (prefers-color-scheme: dark){.dl-nowm{background:#f5f5f7;color:#111116}}
+  .dl-wm{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
+  .dl-audio{background:var(--cyan-soft);color:var(--text);border:1px solid var(--line)}
+  .dl .ic svg{width:20px;height:20px}
+  .dl-hd .ic,.dl-nowm .ic{background:rgba(127,127,127,.25)}
+  .dl-wm .ic,.dl-audio .ic{background:var(--surface)}
+  .dl:disabled{opacity:.65;cursor:wait}
+  .tip{margin-top:14px;background:var(--pink-soft);border-radius:12px;padding:12px 14px;font-size:13.5px}
+  .tip b{color:var(--pink)}
+
+  /* Steps */
+  h2.sec{font-size:19px;margin:28px 0 4px;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 6px}
+  .steps{display:grid;gap:10px;margin-top:12px}
+  @media(min-width:560px){.steps{grid-template-columns:repeat(3,1fr)}}
+  .step{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .step .n{width:32px;height:32px;border-radius:50%;background:var(--pink);color:#fff;font-weight:800;display:grid;place-items:center;font-size:15px;margin-bottom:10px}
+  .step h3{margin:0 0 4px;font-size:15px}
+  .step p{margin:0;font-size:13.5px;color:var(--muted)}
+
+  /* History */
+  #historyCard{display:none}
+  .hitem{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left;font-family:inherit;color:var(--text)}
+  .hitem:first-of-type{border-top:0}
+  .hitem img{width:44px;height:58px;object-fit:cover;border-radius:8px;background:var(--surface2);flex:0 0 44px}
+  .hitem .ht{flex:1;min-width:0;font-size:13.5px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .hitem .ha{font-size:12px;color:var(--muted);font-weight:600}
+
+  details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px 16px;margin-top:10px}
+  summary{font-weight:700;font-size:14.5px;padding:10px 0;cursor:pointer;min-height:44px;display:flex;align-items:center}
+  details p{font-size:14px;color:var(--muted);margin:0 0 14px}
+  footer{margin-top:32px;text-align:center;color:var(--muted);font-size:12.5px;padding:0 10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero">
+    <h1>Download Video <span class="a">Tik</span><span class="b">Tok</span></h1>
+    <p>Tampal link video TikTok, terus download — tanpa watermark, kualiti HD, atau audio MP3 sahaja. Percuma, tak payah install app, tak payah login.</p>
+    <div class="badges">
+      <span class="badge">Tanpa Watermark</span>
+      <span class="badge">Kualiti HD</span>
+      <span class="badge">Audio MP3</span>
+      <span class="badge">Percuma</span>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Muat turun video">
+    <label class="flabel" for="urlInput">Link video TikTok</label>
+    <div class="inputrow">
+      <input id="urlInput" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+        placeholder="Contoh: https://www.tiktok.com/@user/video/123…" />
+      <button class="btn btn-paste" id="pasteBtn" type="button">Tampal</button>
+    </div>
+    <button class="btn btn-main" id="goBtn" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Dapatkan Video
+    </button>
+    <p class="hint">Link pendek <b>vt.tiktok.com</b> / <b>vm.tiktok.com</b> pun boleh. Tekan Enter pun jalan.</p>
+
+    <div class="status" id="statusBox" role="status" aria-live="polite"></div>
+
+    <div id="result">
+      <div class="author">
+        <img id="rAvatar" alt="Avatar akaun TikTok" />
+        <div>
+          <div class="name" id="rAuthor">—</div>
+          <div class="uname" id="rUsername">—</div>
+        </div>
+      </div>
+      <p class="vtitle" id="rTitle"></p>
+
+      <div class="player">
+        <video id="rVideo" controls playsinline preload="metadata"></video>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b id="sPlay">–</b><span>Tontonan</span></div>
+        <div class="stat"><b id="sLike">–</b><span>Suka</span></div>
+        <div class="stat"><b id="sComment">–</b><span>Komen</span></div>
+        <div class="stat"><b id="sShare">–</b><span>Kongsi</span></div>
+      </div>
+
+      <div class="dl-list" id="dlList"></div>
+
+      <div class="tip"><b>Tip Android:</b> kalau video terbuka &amp; main dalam browser dan bukannya download, tekan lama pada video tu → <b>Download video</b>. Atau guna butang download di atas — app ni cuba simpan terus ke folder Download kau.</div>
+    </div>
+  </section>
+
+  <section class="card" id="historyCard" aria-label="Baru dimuat turun sesi ini">
+    <label class="flabel" style="margin-bottom:4px">Baru kau buka sesi ni</label>
+    <div id="historyList"></div>
+  </section>
+
+  <h2 class="sec">Cara guna — 3 langkah</h2>
+  <p class="sub">Dari app TikTok ke galeri phone kau, tak sampai seminit.</p>
+  <div class="steps">
+    <div class="step">
+      <div class="n">1</div>
+      <h3>Copy link dari TikTok</h3>
+      <p>Buka video dalam app TikTok → tekan <b>Share</b> (anak panah) → <b>Copy link</b>.</p>
+    </div>
+    <div class="step">
+      <div class="n">2</div>
+      <h3>Tampal kat sini</h3>
+      <p>Tekan butang <b>Tampal</b>, lepas tu <b>Dapatkan Video</b>. Preview &amp; info video akan keluar.</p>
+    </div>
+    <div class="step">
+      <div class="n">3</div>
+      <h3>Pilih &amp; download</h3>
+      <p>Pilih <b>HD Tanpa Watermark</b> untuk kualiti paling elok, atau <b>MP3</b> kalau nak lagu dia je.</p>
+    </div>
+  </div>
+
+  <h2 class="sec">Soalan biasa</h2>
+
+  <details>
+    <summary>Video yang download ada watermark tak?</summary>
+    <p>Butang “Tanpa Watermark” dan “HD Tanpa Watermark” bagi video bersih tanpa logo TikTok dan tanpa nama akaun. Butang “Dengan Watermark” bagi versi asal macam dalam app TikTok, kalau kau memang nak versi tu.</p>
+  </details>
+  <details>
+    <summary>Apa beza HD dengan biasa?</summary>
+    <p>HD ialah resolusi asal video tu (selalunya 1080p) — fail lebih besar, gambar lebih tajam. Versi biasa lebih ringan dan cepat download. Kalau video asal memang bukan HD, dua-dua butang akan bagi kualiti yang sama.</p>
+  </details>
+  <details>
+    <summary>Boleh download lagu / sound je?</summary>
+    <p>Boleh. Lepas video keluar, tekan butang <b>Audio MP3 Sahaja</b> — sesuai kalau kau nak sound tu untuk ringtone atau video kau sendiri.</p>
+  </details>
+  <details>
+    <summary>Kenapa link aku tak jalan?</summary>
+    <p>Pastikan link tu dari video TikTok yang public. Video private, video yang dah dipadam, atau akaun private tak boleh diambil. Cuba copy link sekali lagi dari butang Share dalam app TikTok, bukan dari address bar browser.</p>
+  </details>
+  <details>
+    <summary>Video slideshow gambar boleh ke?</summary>
+    <p>Boleh dibuka — preview akan tunjuk video slideshow tu, dan butang download video berfungsi macam biasa.</p>
+  </details>
+
+  <footer>
+    Untuk kegunaan peribadi sahaja. Hormati hak cipta pemilik video — jangan upload semula atau jual video orang lain tanpa izin.<br>
+    App ini bukan sebahagian daripada TikTok atau ByteDance.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var input = document.getElementById('urlInput');
+  var goBtn = document.getElementById('goBtn');
+  var pasteBtn = document.getElementById('pasteBtn');
+  var statusBox = document.getElementById('statusBox');
+  var result = document.getElementById('result');
+  var dlList = document.getElementById('dlList');
+  var historyCard = document.getElementById('historyCard');
+  var historyList = document.getElementById('historyList');
+  var history = []; // in-memory only, this session
+  var current = null;
+
+  function fmtNum(n){
+    if(n === null || n === undefined || isNaN(n)) return '–';
+    n = Number(n);
+    if(n >= 1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'') + 'M';
+    if(n >= 1e3) return (n/1e3).toFixed(1).replace(/\.0$/,'') + 'K';
+    return String(n);
+  }
+  function fmtSize(bytes){
+    if(!bytes) return '';
+    var mb = bytes/1048576;
+    return mb >= 1 ? mb.toFixed(1)+' MB' : Math.max(1, Math.round(bytes/1024))+' KB';
+  }
+  function absUrl(u){
+    if(!u) return '';
+    if(u.indexOf('http') === 0) return u;
+    return 'https://www.tikwm.com' + (u.charAt(0) === '/' ? u : '/' + u);
+  }
+  function showStatus(type, text){
+    statusBox.className = 'status show ' + type;
+    statusBox.textContent = '';
+    if(type === 'info'){
+      var sp = document.createElement('span');
+      sp.className = 'spinner';
+      sp.setAttribute('aria-hidden','true');
+      statusBox.appendChild(sp);
+    }
+    var s = document.createElement('span');
+    s.textContent = text;
+    statusBox.appendChild(s);
+  }
+  function hideStatus(){ statusBox.className = 'status'; statusBox.textContent=''; }
+  function setBtnStatus(btn, mainText, subText, withSpinner){
+    btn.textContent = '';
+    if(withSpinner){
+      var ic = document.createElement('span');
+      ic.className = 'ic';
+      var sp = document.createElement('span');
+      sp.className = 'spinner';
+      sp.setAttribute('aria-hidden','true');
+      ic.appendChild(sp);
+      btn.appendChild(ic);
+    }
+    var t = document.createElement('span');
+    t.className = 't';
+    t.textContent = mainText;
+    if(subText){
+      var small = document.createElement('small');
+      small.textContent = subText;
+      t.appendChild(small);
+    }
+    btn.appendChild(t);
+  }
+
+  pasteBtn.addEventListener('click', function(){
+    if(navigator.clipboard && navigator.clipboard.readText){
+      navigator.clipboard.readText().then(function(t){
+        if(t){ input.value = t.trim(); input.focus(); }
+        else { input.focus(); showStatus('err','Clipboard kosong. Copy link dari TikTok dulu, lepas tu tekan Tampal lagi.'); }
+      }).catch(function(){
+        input.focus();
+        showStatus('err','Browser tak bagi baca clipboard. Tekan lama dalam kotak link tu dan pilih Paste.');
+      });
+    } else {
+      input.focus();
+      showStatus('err','Browser ni tak sokong butang Tampal. Tekan lama dalam kotak link dan pilih Paste.');
+    }
+  });
+
+  input.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); fetchVideo(); } });
+  goBtn.addEventListener('click', fetchVideo);
+
+  function fetchVideo(){
+    var url = (input.value || '').trim();
+    // Extract a tiktok URL if user pasted a whole share text
+    var m = url.match(/https?:\/\/[^\s]+tiktok\.com[^\s]*/i) || url.match(/https?:\/\/vt\.tiktok\.com[^\s]*/i) || url.match(/https?:\/\/vm\.tiktok\.com[^\s]*/i);
+    if(m) url = m[0];
+    if(!url){ showStatus('err','Tampal link video TikTok dulu. Pergi app TikTok → Share → Copy link.'); input.focus(); return; }
+    if(!/tiktok\.com/i.test(url)){ showStatus('err','Link ni bukan link TikTok. Pastikan link ada “tiktok.com”.'); return; }
+
+    goBtn.disabled = true;
+    goBtn.textContent = 'Sedang ambil video…';
+    result.className = '';
+    showStatus('info','Sedang ambil info video dari TikTok… sekejap ya.');
+
+    var api = 'https://www.tikwm.com/api/?url=' + encodeURIComponent(url) + '&hd=1';
+    fetch(api, { method:'GET' })
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(j){
+        if(!j || j.code !== 0 || !j.data){ throw new Error((j && j.msg) || 'notfound'); }
+        render(j.data);
+        hideStatus();
+      })
+      .catch(function(err){
+        showStatus('err','Tak dapat ambil video ni. Mungkin video private / dah dipadam, link tak lengkap, atau server tengah sibuk. Cuba copy link sekali lagi dari app TikTok dan try semula.');
+      })
+      .finally(function(){
+        goBtn.disabled = false;
+        goBtn.textContent = 'Dapatkan Video';
+      });
+  }
+
+  function render(d){
+    current = d;
+    var author = d.author || {};
+    document.getElementById('rAvatar').src = absUrl(author.avatar || '');
+    document.getElementById('rAuthor').textContent = author.nickname || 'Pengguna TikTok';
+    document.getElementById('rUsername').textContent = author.unique_id ? '@' + author.unique_id : '';
+    document.getElementById('rTitle').textContent = d.title || '(Tiada tajuk)';
+
+    var video = document.getElementById('rVideo');
+    video.poster = absUrl(d.cover || d.origin_cover || '');
+    video.src = absUrl(d.hdplay || d.play || d.wmplay || '');
+
+    document.getElementById('sPlay').textContent = fmtNum(d.play_count);
+    document.getElementById('sLike').textContent = fmtNum(d.digg_count);
+    document.getElementById('sComment').textContent = fmtNum(d.comment_count);
+    document.getElementById('sShare').textContent = fmtNum(d.share_count);
+
+    dlList.innerHTML = '';
+    var base = 'tiktok-' + (d.id || 'video');
+    var dlIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+    var musicIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+
+    function addBtn(cls, icon, label, sub, fileUrl, filename){
+      if(!fileUrl) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn dl ' + cls;
+      var ic = document.createElement('span');
+      ic.className = 'ic';
+      ic.innerHTML = icon; // icon is a static SVG string defined in this file, never API data
+      var t = document.createElement('span');
+      t.className = 't';
+      t.textContent = label;
+      if(sub){
+        var small = document.createElement('small');
+        small.textContent = sub;
+        t.appendChild(small);
+      }
+      b.appendChild(ic);
+      b.appendChild(t);
+      b.addEventListener('click', function(){ downloadFile(b, label, fileUrl, filename); });
+      dlList.appendChild(b);
+    }
+
+    if(d.hdplay) addBtn('dl-hd', dlIcon, 'Video HD — Tanpa Watermark', 'Kualiti paling elok' + (d.hd_size ? ' • ' + fmtSize(d.hd_size) : ''), absUrl(d.hdplay), base + '-hd-tanpa-watermark.mp4');
+    if(d.play) addBtn('dl-nowm', dlIcon, 'Video — Tanpa Watermark', 'Kualiti biasa, fail lebih ringan' + (d.size ? ' • ' + fmtSize(d.size) : ''), absUrl(d.play), base + '-tanpa-watermark.mp4');
+    if(d.wmplay) addBtn('dl-wm', dlIcon, 'Video — Dengan Watermark', 'Versi asal TikTok' + (d.wm_size ? ' • ' + fmtSize(d.wm_size) : ''), absUrl(d.wmplay), base + '-watermark.mp4');
+    var music = absUrl(d.music || (d.music_info && d.music_info.play) || '');
+    if(music) addBtn('dl-audio', musicIcon, 'Audio MP3 Sahaja', ((d.music_info && d.music_info.title) ? d.music_info.title : 'Lagu / sound video ni'), music, base + '-audio.mp3');
+
+    result.className = 'show';
+    result.scrollIntoView({ behavior:'smooth', block:'start' });
+
+    // session history
+    var exists = history.some(function(h){ return h.id === d.id; });
+    if(!exists){
+      history.unshift(d);
+      if(history.length > 6) history.pop();
+      renderHistory();
+    }
+  }
+
+  function renderHistory(){
+    if(!history.length){ historyCard.style.display = 'none'; return; }
+    historyCard.style.display = 'block';
+    historyList.innerHTML = '';
+    history.forEach(function(d){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'hitem';
+      var img = document.createElement('img');
+      img.src = absUrl(d.cover || '');
+      img.alt = '';
+      var ht = document.createElement('span');
+      ht.className = 'ht';
+      ht.textContent = d.title || 'Video TikTok';
+      var uname = (d.author && d.author.unique_id) ? '@' + d.author.unique_id : '';
+      if(uname){
+        ht.appendChild(document.createElement('br'));
+        var ha = document.createElement('span');
+        ha.className = 'ha';
+        ha.textContent = uname;
+        ht.appendChild(ha);
+      }
+      b.appendChild(img);
+      b.appendChild(ht);
+      b.addEventListener('click', function(){ render(d); window.scrollTo({top:0, behavior:'smooth'}); });
+      historyList.appendChild(b);
+    });
+  }
+
+  function downloadFile(btn, label, fileUrl, filename){
+    var originalNodes = Array.prototype.slice.call(btn.childNodes).map(function(n){ return n.cloneNode(true); });
+    function restore(){
+      btn.textContent = '';
+      originalNodes.forEach(function(n){ btn.appendChild(n.cloneNode(true)); });
+      btn.disabled = false;
+    }
+    btn.disabled = true;
+    setBtnStatus(btn, 'Sedang download…', 'Jangan tutup page ni', true);
+    fetch(fileUrl)
+      .then(function(r){ if(!r.ok) throw new Error('bad'); return r.blob(); })
+      .then(function(blob){
+        var objUrl = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = objUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(objUrl); }, 4000);
+        setBtnStatus(btn, 'Siap download ✓', 'Check folder Download / Galeri kau', false);
+        setTimeout(restore, 2600);
+      })
+      .catch(function(){
+        // Fallback: open the direct file — user can save from the player
+        window.open(fileUrl, '_blank');
+        setBtnStatus(btn, 'Video dibuka di tab baru', 'Tekan lama pada video → Download video untuk simpan', false);
+        setTimeout(restore, 3200);
+      });
+  }
+})();
+</script>
+</body>
+</html>
